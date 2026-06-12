@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "1hai+",
+  "version": "6.0.0",
+  "description": "一嗨扩展",
+  "permissions": [
+    "storage"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["hook.js"],
+      "matches": ["https://storepro.1hai.cn/*"]
+    }
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://storepro.1hai.cn/*"],
+      "css": ["style.css"],
+      "js": [
+        "utils.js", 
+        "neworder.js", 
+        "carmove.js", 
+        "radar.js", 
+        "tesla.js", 
+        "orderdetail.js",
+        "dashboard.js",
+        "main.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
