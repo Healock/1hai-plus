@@ -16,6 +16,7 @@
         isRendering: false,
         lastDateVal: '',
         lastStoreVal: '',
+        appClickHandler: null,
 
         init: function() { 
             this.startEnhanceLoop(); 
@@ -23,6 +24,10 @@
         
         destroy: function() { 
             if (this.observerTimer) clearInterval(this.observerTimer); 
+            this.observerTimer = null;
+            const app = document.getElementById('tm-dashboard-app');
+            if (app && this.appClickHandler) app.removeEventListener('click', this.appClickHandler);
+            this.appClickHandler = null;
             this.showNative();
             const tmDash = document.getElementById('tm-dashboard-app');
             if (tmDash) tmDash.remove();
@@ -51,6 +56,7 @@
         },
 
         startEnhanceLoop: function() {
+            if (this.observerTimer) clearInterval(this.observerTimer);
             this.observerTimer = setInterval(async () => {
                 if (!location.href.toLowerCase().includes('dashboard/index')) return;
                 
@@ -163,6 +169,7 @@
         },
 
         buildDashboard: async function(nativeContainer, currentDate) {
+            const esc = U.escapeHTML ? U.escapeHTML.bind(U) : (value) => String(value ?? '');
             const heroMetrics = this.extractHeroMetrics();
             const grids = [
                 { title: '异常稽查', icon: '🚨', data: this.extractGridSection('异常稽查') },
@@ -243,8 +250,8 @@
             heroMetrics.forEach((m, idx) => {
                 heroHtml += `
                     <div class="tm-hero-card" style="${bgGradients[idx] || ''}">
-                        <div class="tm-hero-label">${m.label}</div>
-                        <div class="tm-hero-val">${m.num}</div>
+                        <div class="tm-hero-label">${esc(m.label)}</div>
+                        <div class="tm-hero-val">${esc(m.num)}</div>
                     </div>
                 `;
             });
@@ -261,7 +268,7 @@
 
                 let innerHtml = `
                     <div class="tm-bento-card" style="${colSpan}">
-                        <div class="tm-bento-header">${grid.icon} ${grid.title}</div>
+                        <div class="tm-bento-header">${grid.icon} ${esc(grid.title)}</div>
                         <div class="tm-metric-grid">
                 `;
                 grid.data.forEach(item => {
@@ -275,9 +282,9 @@
                     
                     innerHtml += `
                         <div class="tm-metric-item ${stateClass} ${clickClass}" 
-                             ${item.isClickable ? `data-section="${item.section}" data-label="${item.label}"` : ''}>
-                            <div class="tm-metric-label" title="${item.label}">${item.label}</div>
-                            <div class="tm-metric-val">${item.num}</div>
+                             ${item.isClickable ? `data-section="${esc(item.section)}" data-label="${esc(item.label)}"` : ''}>
+                            <div class="tm-metric-label" title="${esc(item.label)}">${esc(item.label)}</div>
+                            <div class="tm-metric-val">${esc(item.num)}</div>
                         </div>
                     `;
                 });
@@ -302,10 +309,10 @@
                     const valClass = totalNum > 0 ? 'active' : '';
                     tableHtml += `
                         <tr>
-                            <td style="font-weight:500;">${row.time}</td>
-                            <td><span class="tm-time-val ${parseInt(row.out) > 0 ? 'active' : ''}">${row.out}</span></td>
-                            <td><span class="tm-time-val ${parseInt(row.in) > 0 ? 'active' : ''}">${row.in}</span></td>
-                            <td><span class="tm-time-val ${valClass}">${row.total}</span></td>
+                            <td style="font-weight:500;">${esc(row.time)}</td>
+                            <td><span class="tm-time-val ${parseInt(row.out) > 0 ? 'active' : ''}">${esc(row.out)}</span></td>
+                            <td><span class="tm-time-val ${parseInt(row.in) > 0 ? 'active' : ''}">${esc(row.in)}</span></td>
+                            <td><span class="tm-time-val ${valClass}">${esc(row.total)}</span></td>
                         </tr>
                     `;
                 });
@@ -316,7 +323,8 @@
             bentoHtml += '</div>';
             app.insertAdjacentHTML('beforeend', bentoHtml);
 
-            app.addEventListener('click', (e) => {
+            if (this.appClickHandler) app.removeEventListener('click', this.appClickHandler);
+            this.appClickHandler = (e) => {
                 const targetNode = e.target.closest('.tm-metric-item.clickable');
                 if (targetNode) {
                     const sectionName = targetNode.getAttribute('data-section');
@@ -347,11 +355,10 @@
                         }
                     }
                 }
-            });
+            };
+            app.addEventListener('click', this.appClickHandler);
 
             this.hideNative();
         }
     };
-
-    window.HaiPlus.Dashboard.init();
 })();

@@ -6,6 +6,8 @@ window.HaiPlus.NewOrder = {
     isSyncing: false,
     allRows: [], parsedCards: [], pageMap: {},
     filters: { takeLocs: [], retLocs: [], takeRep: "", retRep: "" },
+    checkFormTimer: null,
+    dropdownCloseHandler: null,
 
     init: function() {
         chrome.storage.local.get(['noEnabled'], (res) => {
@@ -37,6 +39,10 @@ window.HaiPlus.NewOrder = {
         const filtersUi = document.getElementById("tm-custom-filters");
         if (filtersUi) filtersUi.remove();
         window._tmPopoverInterval && clearInterval(window._tmPopoverInterval);
+        if (this.checkFormTimer) clearInterval(this.checkFormTimer);
+        this.checkFormTimer = null;
+        if (this.dropdownCloseHandler) document.removeEventListener("click", this.dropdownCloseHandler);
+        this.dropdownCloseHandler = null;
         this.showRealView();
     },
 
@@ -253,6 +259,7 @@ window.HaiPlus.NewOrder = {
         });
 
         filteredCards.forEach(data => {
+            const esc = U.escapeHTML.bind(U);
             const card = document.createElement("div"); card.className = "tm-card";
             let statusBadge = data.status.includes("验证") || data.status.includes("完成") ? "tm-badge-green" : "tm-badge-blue";
             
@@ -262,20 +269,20 @@ window.HaiPlus.NewOrder = {
                 mainModel = parts[0]; subModel = parts.slice(1).join(' / ');
             }
 
-            const distHtml = data.distance ? `<div class="tm-distance-badge"><svg viewBox="64 64 896 896" width="12" height="12" fill="currentColor"><path d="M512 85.3c-153.2 0-277.3 124.1-277.3 277.3 0 153.2 277.3 554.7 277.3 554.7s277.3-401.5 277.3-554.7C789.3 209.4 665.2 85.3 512 85.3zm0 384c-58.9 0-106.7-47.8-106.7-106.7S453.1 256 512 256s106.7 47.8 106.7 106.7S570.9 469.3 512 469.3z"></path></svg> ${data.distance}</div>` : '';
+            const distHtml = data.distance ? `<div class="tm-distance-badge"><svg viewBox="64 64 896 896" width="12" height="12" fill="currentColor"><path d="M512 85.3c-153.2 0-277.3 124.1-277.3 277.3 0 153.2 277.3 554.7 277.3 554.7s277.3-401.5 277.3-554.7C789.3 209.4 665.2 85.3 512 85.3zm0 384c-58.9 0-106.7-47.8-106.7-106.7S453.1 256 512 256s106.7 47.8 106.7 106.7S570.9 469.3 512 469.3z"></path></svg> ${esc(data.distance)}</div>` : '';
 
             // 如果有星号，采用召唤弹窗的 UI；否则直接允许复制
             let phoneBlockHtml = '';
             if (data.phone.includes('*')) {
                 phoneBlockHtml = `
                     <div class="tm-text-blue-600 tm-text-sm" style="cursor:pointer; display:inline-flex; align-items:center;" data-action="summonPopover" title="点击呼出号码面板">
-                        ${data.phone} <span style="opacity:0.6; font-size:12px; margin-left:6px; font-weight:normal;">[查看]</span>
+                        ${esc(data.phone)} <span style="opacity:0.6; font-size:12px; margin-left:6px; font-weight:normal;">[查看]</span>
                     </div>
                 `;
             } else {
                 phoneBlockHtml = `
-                    <div class="tm-text-blue-600 tm-text-sm" style="cursor:pointer; display:inline-flex; align-items:center;" data-action="phoneCopy" data-val="${data.phone}" title="点击复制号码">
-                        ${data.phone} <span style="opacity:0.4; font-size:12px; margin-left:4px;">⎘</span>
+                    <div class="tm-text-blue-600 tm-text-sm" style="cursor:pointer; display:inline-flex; align-items:center;" data-action="phoneCopy" data-val="${esc(data.phone)}" title="点击复制号码">
+                        ${esc(data.phone)} <span style="opacity:0.4; font-size:12px; margin-left:4px;">⎘</span>
                     </div>
                 `;
             }
@@ -285,31 +292,31 @@ window.HaiPlus.NewOrder = {
                 <div class="tm-card-header">
                     <div style="display:flex; align-items:center; gap:6px;">
                         <div class="tm-text-blue-600 tm-font-bold tm-text-sm" style="display:inline-flex; align-items:center;">
-                            NO. <span style="cursor:pointer;" data-action="openDetail" title="查看订单详情">${data.orderId}</span>
+                            NO. <span style="cursor:pointer;" data-action="openDetail" title="查看订单详情">${esc(data.orderId)}</span>
                             <span style="cursor:pointer; opacity:0.4; font-size:14px; margin-left:6px;" data-action="orderId" title="复制单号">⎘</span>
                         </div>
                     </div>
-                    <div class="tm-badge ${statusBadge}">${data.status}</div>
+                    <div class="tm-badge ${statusBadge}">${esc(data.status)}</div>
                 </div>
                 <div class="tm-card-body">
                     <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                         <div style="flex:1;">
-                            <div class="tm-font-bold tm-text-gray-900 tm-text-base">${data.customer}</div>
+                            <div class="tm-font-bold tm-text-gray-900 tm-text-base">${esc(data.customer)}</div>
                             
                             <div style="margin-top:2px; margin-bottom:2px;">
                                 ${phoneBlockHtml}
                             </div>
                             
-                            <div class="tm-text-gray-500 tm-text-xs" style="margin-top:2px;">${data.member} | ${data.idType}</div>
+                            <div class="tm-text-gray-500 tm-text-xs" style="margin-top:2px;">${esc(data.member)} | ${esc(data.idType)}</div>
                         </div>
                         <div style="text-align:right; flex: 1.4;">
                             <div style="display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap;">
                                 ${distHtml}
-                                <div class="tm-font-bold tm-text-blue-600 tm-text-base" style="cursor:pointer; display:inline-flex; align-items:center;" data-action="plate" title="点击复制车牌">${data.plate} <span style="opacity:0.4; font-size:12px; margin-left:4px;">⎘</span></div>
+                                <div class="tm-font-bold tm-text-blue-600 tm-text-base" style="cursor:pointer; display:inline-flex; align-items:center;" data-action="plate" title="点击复制车牌">${esc(data.plate)} <span style="opacity:0.4; font-size:12px; margin-left:4px;">⎘</span></div>
                                 ${data.nodes['findCar'] ? `<div class="tm-badge tm-badge-blue" style="cursor:pointer; font-size:10px; padding:2px 6px;" data-action="findCar">找车</div>` : ''}
                             </div>
-                            <div class="tm-font-bold tm-text-gray-800 tm-text-sm" style="margin-top:4px; line-height:1.2; cursor:pointer; display:inline-flex; align-items:center;" data-action="carModel" title="点击复制完整车型">${mainModel} <span style="opacity:0.4; font-size:12px; margin-left:4px;">⎘</span></div>
-                            <div class="tm-text-gray-500 tm-text-xs" style="margin-top:2px;">${subModel}</div>
+                            <div class="tm-font-bold tm-text-gray-800 tm-text-sm" style="margin-top:4px; line-height:1.2; cursor:pointer; display:inline-flex; align-items:center;" data-action="carModel" title="点击复制完整车型">${esc(mainModel)} <span style="opacity:0.4; font-size:12px; margin-left:4px;">⎘</span></div>
+                            <div class="tm-text-gray-500 tm-text-xs" style="margin-top:2px;">${esc(subModel)}</div>
                         </div>
                     </div>
                     <div style="background:#f3f4f6; border-radius:8px; padding:12px; margin-top:8px;">
@@ -317,20 +324,20 @@ window.HaiPlus.NewOrder = {
                             <div style="width:24px; font-weight:bold; color:#10b981;">取</div>
                             <div style="flex:1;">
                                 <div style="display:flex; justify-content:space-between;">
-                                    <div class="tm-text-gray-900 tm-text-sm tm-font-bold">${data.takeLoc}</div>
-                                    ${data.takeRep ? `<div class="tm-text-xs tm-text-gray-500">员工: ${data.takeRep}</div>` : ''}
+                                    <div class="tm-text-gray-900 tm-text-sm tm-font-bold">${esc(data.takeLoc)}</div>
+                                    ${data.takeRep ? `<div class="tm-text-xs tm-text-gray-500">员工: ${esc(data.takeRep)}</div>` : ''}
                                 </div>
-                                <div class="tm-text-gray-500 tm-text-xs">预: ${data.takeTime} <span style="color:#ef4444; margin-left:8px;">实: ${data.actualTakeTime}</span></div>
+                                <div class="tm-text-gray-500 tm-text-xs">预: ${esc(data.takeTime)} <span style="color:#ef4444; margin-left:8px;">实: ${esc(data.actualTakeTime)}</span></div>
                             </div>
                         </div>
                         <div style="display:flex;">
                             <div style="width:24px; font-weight:bold; color:#ef4444;">还</div>
                             <div style="flex:1;">
                                 <div style="display:flex; justify-content:space-between;">
-                                    <div class="tm-text-gray-900 tm-text-sm tm-font-bold">${data.retLoc}</div>
-                                    ${data.retRep ? `<div class="tm-text-xs tm-text-gray-500">员工: ${data.retRep}</div>` : ''}
+                                    <div class="tm-text-gray-900 tm-text-sm tm-font-bold">${esc(data.retLoc)}</div>
+                                    ${data.retRep ? `<div class="tm-text-xs tm-text-gray-500">员工: ${esc(data.retRep)}</div>` : ''}
                                 </div>
-                                <div class="tm-text-gray-500 tm-text-xs">预: ${data.retTime} <span style="color:#ef4444; margin-left:8px;">实: ${data.actualRetTime}</span></div>
+                                <div class="tm-text-gray-500 tm-text-xs">预: ${esc(data.retTime)} <span style="color:#ef4444; margin-left:8px;">实: ${esc(data.actualRetTime)}</span></div>
                             </div>
                         </div>
                     </div>
@@ -588,19 +595,20 @@ window.HaiPlus.NewOrder = {
         }
 
         const data = this.parsedCards.find(d => d.key === key);
+        const esc = U.escapeHTML.bind(U);
 
         let html = `
             <div style="background:#fff; width:760px; max-height:85vh; border-radius:16px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); display:flex; flex-direction:column; transform:scale(0.95); transition:transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);">
                 <div style="padding:20px 24px; border-bottom:1px solid #f0f0f0; display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border-radius:16px 16px 0 0;">
                     <div>
                         <div style="font-size:18px; font-weight:bold; color:#1e293b; display:flex; align-items:center; gap:12px;">
-                            <span>订单中枢 / NO. ${data.orderId}</span>
-                            <span class="tm-badge ${data.status.includes('完成')||data.status.includes('验证')?'tm-badge-green':'tm-badge-blue'}">${data.status}</span>
+                            <span>订单中枢 / NO. ${esc(data.orderId)}</span>
+                            <span class="tm-badge ${data.status.includes('完成')||data.status.includes('验证')?'tm-badge-green':'tm-badge-blue'}">${esc(data.status)}</span>
                         </div>
                         <div style="font-size:13px; color:#64748b; margin-top:6px;">
-                            <span style="color:#2563eb; font-weight:bold;">${data.plate}</span> <span style="margin:0 6px;">|</span> 
-                            ${data.customer} <span style="margin:0 6px;">|</span> 
-                            ${data.carModel.split('/')[0]}
+                            <span style="color:#2563eb; font-weight:bold;">${esc(data.plate)}</span> <span style="margin:0 6px;">|</span>
+                            ${esc(data.customer)} <span style="margin:0 6px;">|</span>
+                            ${esc(data.carModel.split('/')[0])}
                         </div>
                     </div>
                     <button id="tm-action-modal-close" style="background:transparent; border:none; font-size:28px; cursor:pointer; color:#94a3b8; transition:color 0.2s;">&times;</button>
@@ -611,11 +619,11 @@ window.HaiPlus.NewOrder = {
         categories.forEach((cat, cIdx) => {
             html += `
                 <div style="background:#fff; padding:20px; border-radius:12px; box-shadow:0 1px 2px rgba(0,0,0,0.05);">
-                    <div style="font-size:15px; font-weight:bold; color:#334155; margin-bottom:16px; border-left:4px solid #3b82f6; padding-left:10px;">${cat.title}</div>
+                    <div style="font-size:15px; font-weight:bold; color:#334155; margin-bottom:16px; border-left:4px solid #3b82f6; padding-left:10px;">${esc(cat.title)}</div>
                     <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:12px;">
             `;
             cat.btns.forEach((btn, bIdx) => {
-                html += `<button class="tm-action-btn" data-cidx="${cIdx}" data-bidx="${bIdx}">${btn.text}</button>`;
+                html += `<button class="tm-action-btn" data-cidx="${cIdx}" data-bidx="${bIdx}">${esc(btn.text)}</button>`;
             });
             html += `</div></div>`;
         });
@@ -702,7 +710,8 @@ window.HaiPlus.NewOrder = {
         if (arr.length === 0) c.innerHTML = `<div class="ant-select-selection-overflow-item"><span class="ant-select-selection-item"><span class="ant-select-selection-item-content">全部</span></span></div>`;
         arr.forEach(val => {
             const item = document.createElement("div"); item.className = "ant-select-selection-overflow-item";
-            item.innerHTML = `<span class="ant-select-selection-item"><span class="ant-select-selection-item-content">${val}</span><span class="ant-select-selection-item-remove"><span role="img" class="anticon anticon-close"><svg fill-rule="evenodd" viewBox="64 64 896 896" width="10px" height="10px" fill="currentColor"><path d="M799.86 166.31c.02 0 .04.02.08.06l57.69 57.7c.04.03.05.05.06.08a.12.12 0 010 .06c0 .03-.02.05-.06.09L569.93 512l287.7 287.7c.04.04.05.06.06.09a.12.12 0 010 .07c0 .02-.02.04-.06.08l-57.7 57.69c-.03.04-.05.05-.07.06a.12.12 0 01-.07 0c-.03 0-.05-.02-.09-.06L512 569.93l-287.7 287.7c-.04-.04-.06.05-.09.06a.12.12 0 01-.07 0c-.02 0-.04-.02-.08-.06l-57.69-57.7c-.04-.03-.05-.05-.06-.07a.12.12 0 010-.07c0-.03.02-.05.06-.09L454.07 512l-287.7-287.7c-.04-.04-.05-.06-.06-.09a.12.12 0 010-.07c0-.02.02-.04.06-.08l57.7-57.69c.03-.04.05-.05.07-.06a.12.12 0 01.07 0c.03 0 .05.02.09.06L512 454.07l287.7-287.7c.04-.04.06-.05.09-.06a.12.12 0 01.07 0z"></path></svg></span></span></span>`;
+            item.innerHTML = `<span class="ant-select-selection-item"><span class="ant-select-selection-item-content"></span><span class="ant-select-selection-item-remove"><span role="img" class="anticon anticon-close"><svg fill-rule="evenodd" viewBox="64 64 896 896" width="10px" height="10px" fill="currentColor"><path d="M799.86 166.31c.02 0 .04.02.08.06l57.69 57.7c.04.03.05.05.06.08a.12.12 0 010 .06c0 .03-.02.05-.06.09L569.93 512l287.7 287.7c.04.04.05.06.06.09a.12.12 0 010 .07c0 .02-.02.04-.06.08l-57.7 57.69c-.03.04-.05.05-.07.06a.12.12 0 01-.07 0c-.03 0-.05-.02-.09-.06L512 569.93l-287.7 287.7c-.04-.04-.06.05-.09.06a.12.12 0 01-.07 0c-.02 0-.04-.02-.08-.06l-57.69-57.7c-.04-.03-.05-.05-.06-.07a.12.12 0 010-.07c0-.03.02-.05.06-.09L454.07 512l-287.7-287.7c-.04-.04-.05-.06-.06-.09a.12.12 0 010-.07c0-.02.02-.04.06-.08l57.7-57.69c.03-.04.05-.05.07-.06a.12.12 0 01.07 0c.03 0 .05.02.09.06L512 454.07l287.7-287.7c.04-.04.06-.05.09-.06a.12.12 0 01.07 0z"></path></svg></span></span></span>`;
+            item.querySelector(".ant-select-selection-item-content").textContent = val;
             item.querySelector(".ant-select-selection-item-remove").onclick = (e) => {
                 e.stopPropagation();
                 if (id.includes("take")) this.filters.takeLocs = this.filters.takeLocs.filter(x=>x!==val); else this.filters.retLocs = this.filters.retLocs.filter(x=>x!==val);
@@ -727,10 +736,11 @@ window.HaiPlus.NewOrder = {
         `;
         
         const createItem = (text, isSelected) => {
+            const safeText = U.escapeHTML(text);
             const icon = isSelected ? `<span class="ant-select-item-option-state" aria-hidden="true" style="user-select: none;"><span role="img" aria-label="check" class="anticon anticon-check"><svg viewBox="64 64 896 896" focusable="false" data-icon="check" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M912 190h-69.9c-9.8 0-19.1 4.5-25.1 12.2L404.7 724.5 207 474a32 32 0 00-25.1-12.2H112c-6.7 0-10.4 7.7-6.3 12.9l273.9 347c12.8 16.2 37.4 16.2 50.3 0l488.4-618.9c4.1-5.1.4-12.8-6.3-12.8z"></path></svg></span></span>` : '';
             return `
-                <div aria-selected="${isSelected}" class="ant-select-item ant-select-item-option ${isSelected ? 'ant-select-item-option-selected' : ''}" title="${text}" data-val="${text}">
-                    <div class="ant-select-item-option-content">${text}</div>
+                <div aria-selected="${isSelected}" class="ant-select-item ant-select-item-option ${isSelected ? 'ant-select-item-option-selected' : ''}" title="${safeText}" data-val="${safeText}">
+                    <div class="ant-select-item-option-content">${safeText}</div>
                     ${icon}
                 </div>
             `;
@@ -757,15 +767,18 @@ window.HaiPlus.NewOrder = {
     },
 
     initUI: function() {
-        const checkForm = setInterval(() => {
+        if (this.checkFormTimer) clearInterval(this.checkFormTimer);
+        this.checkFormTimer = setInterval(() => {
             if (document.querySelector("#tm-custom-filters")) {
-                clearInterval(checkForm);
+                clearInterval(this.checkFormTimer);
+                this.checkFormTimer = null;
                 return;
             }
             
             const form = document.querySelector("form.ant-advanced-search-form");
             if (!form) return;
-            clearInterval(checkForm);
+            clearInterval(this.checkFormTimer);
+            this.checkFormTimer = null;
 
             const row = document.createElement("div"); 
             row.id = "tm-custom-filters"; 
@@ -796,7 +809,9 @@ window.HaiPlus.NewOrder = {
                 };
             });
             
-            document.addEventListener("click", () => document.querySelectorAll('.ant-select-dropdown[id^="dropdown-"]').forEach(d => d.style.display="none"));
+            if (this.dropdownCloseHandler) document.removeEventListener("click", this.dropdownCloseHandler);
+            this.dropdownCloseHandler = () => document.querySelectorAll('.ant-select-dropdown[id^="dropdown-"]').forEach(d => d.style.display="none");
+            document.addEventListener("click", this.dropdownCloseHandler);
             
             ["tm_filter_take_rep", "tm_filter_ret_rep"].forEach(id => {
                 const el = document.getElementById(id);

@@ -2,8 +2,8 @@ window.HaiPlus = window.HaiPlus || {};
 const Utils = window.HaiPlus.Utils;
 
 window.HaiPlus.CarMove = {
-    config: { targetStore: "全部", gonghaoPool: ["50390", "50433"], reasonText: "车辆调度", drawerCloseWait: 3000 },
-    state: { total: 0, done: 0, times: [], running: false, stop: false, maxCount: 1, unlimited: false },
+    config: { targetStore: "全部", gonghaoPool: ["50390", "50433"], reasonText: "车辆调度", drawerCloseWait: 3000, gonghaoTypeDelay: 50 },
+    state: { total: 0, done: 0, failed: 0, times: [], running: false, stop: false, maxCount: 1, unlimited: false },
     availableStores: [], // 本地门店缓存
     logTimer: null,
 
@@ -88,7 +88,10 @@ window.HaiPlus.CarMove = {
         sel.innerHTML = "";
         
         if (this.availableStores.length === 0) {
-            sel.innerHTML = `<option value="${this.config.targetStore}">${this.config.targetStore} (默认)</option>`;
+            const option = document.createElement("option");
+            option.value = this.config.targetStore;
+            option.text = `${this.config.targetStore} (默认)`;
+            sel.appendChild(option);
             return;
         }
 
@@ -121,7 +124,7 @@ window.HaiPlus.CarMove = {
     log: function(msg) {
         let panel = document.getElementById("tm-cm-log-panel");
         if (!panel) { panel = document.createElement("div"); panel.id = "tm-cm-log-panel"; document.body.appendChild(panel); }
-        panel.innerHTML += `<div>[${new Date().toLocaleTimeString()}] ${msg}</div>`;
+        panel.innerHTML += `<div>[${Utils.escapeHTML(new Date().toLocaleTimeString())}] ${Utils.escapeHTML(msg)}</div>`;
         panel.scrollTop = panel.scrollHeight; panel.classList.add("tm-show");
         if (this.logTimer) clearTimeout(this.logTimer);
         this.logTimer = setTimeout(() => panel.classList.remove("tm-show"), 6000);
@@ -143,7 +146,8 @@ window.HaiPlus.CarMove = {
         const pct = this.state.total === 0 ? 0 : Math.min(100, Math.round((this.state.done / this.state.total) * 100));
         document.getElementById("tm-cm-bar").style.width = pct + "%";
         document.getElementById("tm-cm-pct").innerText = pct + "%";
-        document.getElementById("tm-cm-txt").innerText = `已处理 ${this.state.done} / ${this.state.total}`;
+        const failedText = this.state.failed ? `，失败 ${this.state.failed}` : "";
+        document.getElementById("tm-cm-txt").innerText = `已处理 ${this.state.done} / ${this.state.total}${failedText}`;
         
         let eta = "-";
         if (this.state.times.length > 0 && this.state.total > this.state.done) {
@@ -174,7 +178,15 @@ window.HaiPlus.CarMove = {
 
     startAuto: async function() {
         if (this.state.running) return;
-        this.state = { total: 0, done: 0, times: [], running: true, stop: false, maxCount: this.state.maxCount, unlimited: this.state.unlimited };
+        const pool = Array.isArray(this.config.gonghaoPool) ? this.config.gonghaoPool.map(x => String(x).trim()).filter(Boolean) : [];
+        if (pool.length === 0) {
+            this.log("工号池为空，已取消自动确认");
+            Utils.showMessage("工号池为空，无法自动确认", "error");
+            return;
+        }
+        this.config.gonghaoPool = pool;
+        this.config.gonghaoTypeDelay = Utils.clampNumber(this.config.gonghaoTypeDelay, 20, 300, 50);
+        this.state = { total: 0, done: 0, failed: 0, times: [], running: true, stop: false, maxCount: this.state.maxCount, unlimited: this.state.unlimited };
         this.updateUI(); this.log(`引擎启动 (门店: ${this.config.targetStore})`);
 
         try {
@@ -203,7 +215,8 @@ window.HaiPlus.CarMove = {
 
             if (this.state.unlimited) {
                 const txt = document.querySelector('.ant-pagination-total-text')?.innerText;
-                if (txt) this.state.total = parseInt(txt.match(/\d+/)[0], 10);
+                const match = txt ? txt.match(/\d+/) : null;
+                if (match) this.state.total = parseInt(match[0], 10);
                 if (!this.state.total) this.state.total = document.querySelectorAll("button.btn-link").length;
             } else this.state.total = this.state.maxCount;
             this.updateUI();
@@ -225,9 +238,14 @@ window.HaiPlus.CarMove = {
                 const btn = list[0]; btn.dataset.tmProcessed = "true";
                 this.log(`处理第 ${this.state.done + 1} 条任务...`);
                 const t0 = Date.now();
-                await this.handleOne(btn);
-                this.state.times.push(Date.now() - t0);
-                this.state.done++; this.updateUI();
+                const ok = await this.handleOne(btn);
+                if (ok) {
+                    this.state.times.push(Date.now() - t0);
+                    this.state.done++;
+                } else {
+                    this.state.failed++;
+                }
+                this.updateUI();
 
                 if (!this.state.unlimited && this.state.done >= this.state.maxCount) break;
                 await Utils.sleep(this.config.drawerCloseWait);
@@ -240,17 +258,20 @@ window.HaiPlus.CarMove = {
         Utils.forceClick(btn); await Utils.sleep(500);
         
         let input = null; let t=0; while(t<20){ input=document.querySelector("#addReim_search_oprNo"); if(input)break; await Utils.sleep(200); t++; }
-        if(!input) return;
+        if(!input) { this.log("失败：未找到工号输入框"); return false; }
 
-        const gh = this.config.gonghaoPool[Math.floor(Math.random() * this.config.gonghaoPool.length)];
-        if (!gh) return;
+        const pool = Array.isArray(this.config.gonghaoPool) ? this.config.gonghaoPool.map(x => String(x).trim()).filter(Boolean) : [];
+        const gh = pool[Math.floor(Math.random() * pool.length)];
+        if (!gh) { this.log("失败：工号池为空"); return false; }
         
         input.focus(); const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set; setter.call(input, ""); input.dispatchEvent(new Event('input', { bubbles: true }));
-        for (let ch of gh) { await Utils.sleep(50); setter.call(input, input.value+ch); input.dispatchEvent(new Event('input', { bubbles: true })); }
+        const typeDelay = Utils.clampNumber(this.config.gonghaoTypeDelay, 20, 300, 50);
+        for (let ch of gh) { await Utils.sleep(typeDelay); setter.call(input, input.value+ch); input.dispatchEvent(new Event('input', { bubbles: true })); }
         await Utils.sleep(300);
 
         t=0; let emp=null; while(t<20){ emp=[...document.querySelectorAll(".ant-select-item-option")].find(x=>x.innerText.includes(gh)); if(emp)break; await Utils.sleep(200); t++; }
-        if(emp) Utils.forceClick(emp); await Utils.sleep(300);
+        if(!emp) { this.log(`失败：未匹配到工号 ${gh}`); return false; }
+        Utils.forceClick(emp); await Utils.sleep(300);
 
         let dist = null;
         document.querySelectorAll("th.ant-descriptions-item-label").forEach(th => { if(th.innerText.includes("本次动车里程")){ const m = th.nextElementSibling?.innerText.match(/([\d\.]+)/); if(m) dist=parseFloat(m[1]); } });
@@ -265,15 +286,20 @@ window.HaiPlus.CarMove = {
         const rInput = document.querySelector("#addReim_search_reason");
         if (rInput) {
             const wrap = rInput.closest(".ant-select");
-            if(wrap) {
-                Utils.forceClick(wrap.querySelector(".ant-select-selector")); await Utils.sleep(300);
-                rInput.focus(); setter.call(rInput, reason); rInput.dispatchEvent(new Event('input',{bubbles:true})); await Utils.sleep(300);
-                const opt = [...document.querySelectorAll(".ant-select-item-option")].find(x=>x.innerText.includes(reason)) || [...document.querySelectorAll(".ant-select-item-option")].find(x=>x.innerText.includes(this.config.reasonText));
-                if(opt) Utils.forceClick(opt);
-            }
+            if(!wrap) { this.log("失败：未找到原因选择框"); return false; }
+            Utils.forceClick(wrap.querySelector(".ant-select-selector")); await Utils.sleep(300);
+            rInput.focus(); setter.call(rInput, reason); rInput.dispatchEvent(new Event('input',{bubbles:true})); await Utils.sleep(300);
+            const opt = [...document.querySelectorAll(".ant-select-item-option")].find(x=>x.innerText.includes(reason)) || [...document.querySelectorAll(".ant-select-item-option")].find(x=>x.innerText.includes(this.config.reasonText));
+            if(!opt) { this.log(`失败：未匹配到原因 ${reason}`); return false; }
+            Utils.forceClick(opt);
+        } else {
+            this.log("失败：未找到原因输入框");
+            return false;
         }
 
         const ok = [...document.querySelectorAll("button")].find(b=>b.innerText.includes("确 定"));
-        if(ok) Utils.forceClick(ok);
+        if(!ok) { this.log("失败：未找到确定按钮"); return false; }
+        Utils.forceClick(ok);
+        return true;
     }
 };

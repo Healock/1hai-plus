@@ -96,8 +96,9 @@
                 
                 // 读取当前配置状态
                 const noEnabled = window.HaiPlus.NewOrder ? window.HaiPlus.NewOrder.config.enabled : true;
-                const cmConfig = window.HaiPlus.CarMove ? window.HaiPlus.CarMove.config : {targetStore:"", gonghaoPool:[]};
-                let tempPool = [...cmConfig.gonghaoPool];
+                const cmConfig = window.HaiPlus.CarMove ? window.HaiPlus.CarMove.config : {targetStore:"", gonghaoPool:[], gonghaoTypeDelay:50};
+                const gonghaoTypeDelay = window.HaiPlus.Utils?.clampNumber(cmConfig.gonghaoTypeDelay, 20, 300, 50) || 50;
+                let tempPool = Array.isArray(cmConfig.gonghaoPool) ? [...cmConfig.gonghaoPool] : [];
 
                 panel.innerHTML = `
                     <div style="background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); padding: 30px; max-width: 900px; margin: 0 auto; width: 100%;">
@@ -139,6 +140,10 @@
                                         <button id="tm-cm-add-gh" class="tm-btn tm-btn-default" style="padding:8px 16px;">添加</button>
                                     </div>
                                     <div id="tm-cm-tags-pool" class="tm-tags-container" style="margin-top: 12px;"></div>
+                                </div>
+                                <div style="margin-bottom:20px;">
+                                    <label style="font-weight: 500; font-size: 14px; color: #374151;">工号输入速度 (每字符毫秒，20-300)</label>
+                                    <input id="tm-cm-type-delay" type="number" min="20" max="300" step="10" value="${gonghaoTypeDelay}" style="width:100%; box-sizing:border-box; margin-top:8px; padding:8px 12px; border:1px solid #d1d5db; border-radius:6px; font-size:14px; outline:none;" />
                                 </div>
                                 <button id="tm-cm-save" class="tm-btn tm-btn-primary" style="width:100%; padding: 10px;">💾 保存所有设置</button>
                             </div>
@@ -188,7 +193,14 @@
                     tempPool.forEach(gh => {
                         const tag = document.createElement("div");
                         tag.className = "tm-tag";
-                        tag.innerHTML = `<span>${gh}</span><span class="tm-tag-del" data-gh="${gh}">×</span>`;
+                        const text = document.createElement("span");
+                        text.textContent = gh;
+                        const del = document.createElement("span");
+                        del.className = "tm-tag-del";
+                        del.dataset.gh = gh;
+                        del.textContent = "×";
+                        tag.appendChild(text);
+                        tag.appendChild(del);
                         poolDiv.appendChild(tag);
                     });
                     poolDiv.querySelectorAll('.tm-tag-del').forEach(btn => {
@@ -219,6 +231,7 @@
                     if (window.HaiPlus.CarMove) {
                         window.HaiPlus.CarMove.config.targetStore = document.getElementById("tm-cm-store").value.trim();
                         window.HaiPlus.CarMove.config.gonghaoPool = tempPool;
+                        window.HaiPlus.CarMove.config.gonghaoTypeDelay = window.HaiPlus.Utils.clampNumber(document.getElementById("tm-cm-type-delay").value, 20, 300, 50);
                         chrome.storage.local.set({ cmConfig: window.HaiPlus.CarMove.config });
                     }
                     window.HaiPlus.Utils.showMessage("全局设置已保存", "success"); 

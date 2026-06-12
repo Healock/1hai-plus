@@ -303,6 +303,7 @@
 
         // 【重构版：卡片式网格渲染引擎】
         renderDashboard: function() {
+            const esc = U.escapeHTML.bind(U);
             let dash = document.getElementById("tm-tesla-dashboard");
             if (dash) dash.remove();
 
@@ -314,7 +315,7 @@
                     let colorClass = 'tm-btn-default';
                     if (b.includes('开锁') || b.includes('启动')) colorClass = 'tm-btn-primary';
                     if (b.includes('关锁')) colorClass = 'tm-btn-danger';
-                    btnHtml += `<button class="tm-btn ${colorClass} tm-action-trigger" data-plate="${car.plate}" data-action="${b}" style="padding:6px 12px; font-size:12px;">${b}</button>`;
+                    btnHtml += `<button class="tm-btn ${colorClass} tm-action-trigger" data-plate="${esc(car.plate)}" data-action="${esc(b)}" style="padding:6px 12px; font-size:12px;">${esc(b)}</button>`;
                 });
 
                 // 状态徽章判定
@@ -324,21 +325,21 @@
                 cardsHtml += `
                     <div class="tm-tesla-card">
                         <div class="tm-tesla-card-header">
-                            <span style="font-size: 18px; font-weight: bold; color: #2563eb;">${car.plate}</span>
-                            <span class="tm-badge ${badgeClass}">${car.status}</span>
+                            <span style="font-size: 18px; font-weight: bold; color: #2563eb;">${esc(car.plate)}</span>
+                            <span class="tm-badge ${badgeClass}">${esc(car.status)}</span>
                         </div>
                         <div class="tm-tesla-card-body">
                             <div class="tm-tesla-info-row">
                                 <span class="tm-tesla-info-label">车架号 (VIN)</span>
-                                <span class="tm-tesla-info-value" style="font-family: monospace;">${car.vin}</span>
+                                <span class="tm-tesla-info-value" style="font-family: monospace;">${esc(car.vin)}</span>
                             </div>
                             <div class="tm-tesla-info-row">
                                 <span class="tm-tesla-info-label">归属门店</span>
-                                <span class="tm-tesla-info-value">${car.store}</span>
+                                <span class="tm-tesla-info-value">${esc(car.store)}</span>
                             </div>
                             <div class="tm-tesla-info-row">
                                 <span class="tm-tesla-info-label">车型概览</span>
-                                <span class="tm-tesla-info-value">${car.model.split('/')[0]}</span>
+                                <span class="tm-tesla-info-value">${esc(car.model.split('/')[0])}</span>
                             </div>
                         </div>
                         <div class="tm-tesla-card-footer">

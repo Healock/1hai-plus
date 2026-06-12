@@ -2,6 +2,22 @@ window.HaiPlus = window.HaiPlus || {};
 
 window.HaiPlus.Utils = {
     sleep: (ms) => new Promise(r => setTimeout(r, ms)),
+
+    escapeHTML: function(value) {
+        return String(value ?? '').replace(/[&<>"']/g, ch => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        }[ch]));
+    },
+
+    clampNumber: function(value, min, max, fallback) {
+        const num = Number(value);
+        if (!Number.isFinite(num)) return fallback;
+        return Math.min(max, Math.max(min, num));
+    },
     
     forceClick: (el) => {
         if (!el) return;
