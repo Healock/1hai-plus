@@ -34,8 +34,8 @@
 .tm-toggle input { opacity: 0; width: 0; height: 0; }
 .tm-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
 .tm-slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
-input:checked + .tm-slider { background-color: #1677ff; }
-input:checked + .tm-slider:before { transform: translateX(20px); }
+.tm-toggle input:checked + .tm-slider { background-color: #1677ff; }
+.tm-toggle input:checked + .tm-slider:before { transform: translateX(20px); }
 
 #tm-message-wrapper { position: fixed; top: 16px; left: 0; width: 100%; z-index: 2147483647; pointer-events: none; text-align: center; transition: transform 0.3s, opacity 0.3s; opacity: 0; transform: translateY(-20px); }
 #tm-message-wrapper.tm-show { opacity: 1; transform: translateY(0); }
@@ -264,8 +264,8 @@ body.tm-hide-drawer .ant-drawer-mask { opacity: 0 !important; pointer-events: no
 
 /* 便当盒 (Bento Box) 网格 */
 .tm-bento-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
-.tm-bento-card { background: #fff; padding: 20px; border-radius: 16px; box-shadow: 0 2px 10px -2px rgba(0,0,0,0.03); border: 1px solid #e2e8f0; }
-.tm-bento-header { font-size: 16px; font-weight: 700; color: #1e293b; margin-bottom: 16px; padding-left: 10px; border-left: 4px solid #3b82f6; display:flex; justify-content: space-between; align-items:center;}
+#tm-dashboard-app .tm-bento-card { background: #fff; padding: 20px; border-radius: 16px; box-shadow: 0 2px 10px -2px rgba(0,0,0,0.03); border: 1px solid #e2e8f0; }
+#tm-dashboard-app .tm-bento-header { font-size: 16px; font-weight: 700; color: #1e293b; margin-bottom: 16px; padding-left: 10px; border-left: 4px solid #3b82f6; display:flex; justify-content: space-between; align-items:center;}
 
 /* 具体指标小项 */
 .tm-metric-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }

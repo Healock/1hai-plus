@@ -8,7 +8,7 @@
         globalTimelineEvents: [], 
 
         init: function() { this.startEnhanceLoop(); },
-        destroy: function() { if (this.observerTimer) clearInterval(this.observerTimer); },
+        destroy: function() { if (this.observerTimer) clearInterval(this.observerTimer); this.observerTimer = null; },
 
         fallbackCopy: function(text) {
             const input = document.createElement('input'); 
@@ -34,6 +34,7 @@
         },
 
         initDashboard: function(container) {
+            const esc = U.escapeHTML.bind(U);
             // --- 注入动态 CSS 样式，避免内联 hover 触发 CSP 拦截 ---
             if (!document.getElementById('tm-gallery-styles')) {
                 const style = document.createElement('style');
@@ -64,13 +65,13 @@
                     <div class="tm-topbar-title">
                         <span style="background: #0f172a; color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 700; letter-spacing: 1px;">ORDER</span>
                         <div class="tm-click-copy tm-hero-text" id="tm-copy-orderid">
-                            ${orderId} <span class="tm-copy-icon">⎘</span>
+                            ${esc(orderId)} <span class="tm-copy-icon">⎘</span>
                         </div>
-                        <span class="tm-agg-badge safe" style="font-size:14px; font-weight:600; margin-left:4px; padding: 6px 14px; border-radius: 20px;">${statusText}</span>
+                        <span class="tm-agg-badge safe" style="font-size:14px; font-weight:600; margin-left:4px; padding: 6px 14px; border-radius: 20px;">${esc(statusText)}</span>
                     </div>
                     <div class="tm-topbar-price">
                         <span style="font-size:14px; color:#94a3b8; font-weight:600; text-transform: uppercase;">Total</span>
-                        ¥ ${price}
+                        ¥ ${esc(price)}
                     </div>
                 `;
                 orderContent.style.display = 'none';
@@ -157,7 +158,7 @@
 
                 const btn = document.createElement('div');
                 btn.className = `tm-click-copy ${isHero ? 'tm-hero-text' : ''}`;
-                btn.innerHTML = `<span>${displayVal}</span> <span class="tm-copy-icon">⎘</span>`;
+                btn.innerHTML = `<span>${U.escapeHTML(displayVal)}</span> <span class="tm-copy-icon">⎘</span>`;
 
                 const nativeIcon = td.querySelector('svg, .anticon');
                 const hiddenWrap = document.createElement('div');
@@ -175,7 +176,7 @@
                                 try {
                                     const text = await navigator.clipboard.readText();
                                     if(text && text.length >= 6 && !text.includes('*')) {
-                                        btn.innerHTML = `<span>${text}</span> <span class="tm-copy-icon">⎘</span>`;
+                                        btn.innerHTML = `<span>${U.escapeHTML(text)}</span> <span class="tm-copy-icon">⎘</span>`;
                                         btn.appendChild(hiddenWrap);
                                     }
                                 } catch(e) {
@@ -200,6 +201,7 @@
         },
 
         renderBaseData: function(container) {
+            const esc = U.escapeHTML.bind(U);
             const form = container.querySelector('.base-info form');
             const card = document.getElementById('tm-card-base');
             if (!form || !card) return;
@@ -215,7 +217,8 @@
             const parseFuelPct = (str) => {
                 if(!str || !str.includes('/')) return 0;
                 const [n, d] = str.split('/');
-                return (parseInt(n) / parseInt(d)) * 100 || 0;
+                const pct = (parseInt(n) / parseInt(d)) * 100 || 0;
+                return Math.min(100, Math.max(0, pct));
             };
             const startPct = parseFuelPct(startFuel);
             const endPct = parseFuelPct(endFuel);
@@ -233,26 +236,26 @@
                     <div class="tm-data-item">
                         <span class="tm-data-label">客户代表</span>
                         <div style="display:flex; flex-direction:column; gap:8px; align-items:flex-start; margin-top:4px;">
-                            <span style="font-size:14px; color:#475569;">取: <b style="color:#0f172a;">${this.getTextVal(form, '取车客户代表')}</b></span>
-                            <span style="font-size:14px; color:#475569;">还: <b style="color:#0f172a;">${this.getTextVal(form, '还车客户代表')}</b></span>
+                            <span style="font-size:14px; color:#475569;">取: <b style="color:#0f172a;">${esc(this.getTextVal(form, '取车客户代表'))}</b></span>
+                            <span style="font-size:14px; color:#475569;">还: <b style="color:#0f172a;">${esc(this.getTextVal(form, '还车客户代表'))}</b></span>
                         </div>
                     </div>
                     <div class="tm-data-item">
                         <span class="tm-data-label">车辆里程状态</span>
                         <div style="display:flex; flex-direction:column; gap:8px; margin-top:4px; font-family:monospace; font-size:14px;">
-                            <div>起: <b style="font-size:16px; color:#0f172a;">${startKm}</b> km</div>
-                            <div>终: <b style="font-size:16px; color:#0f172a;">${endKm}</b> km</div>
+                            <div>起: <b style="font-size:16px; color:#0f172a;">${esc(startKm)}</b> km</div>
+                            <div>终: <b style="font-size:16px; color:#0f172a;">${esc(endKm)}</b> km</div>
                         </div>
                     </div>
                     <div class="tm-data-item" style="grid-column: span 2;">
                         <span class="tm-data-label">
                             <span>油量信息</span>
-                            <span style="color:#3b82f6; font-weight:600; margin-left: 10px;">${tank} | ${fuelType} | ${fuelPrice}</span>
+                            <span style="color:#3b82f6; font-weight:600; margin-left: 10px;">${esc(tank)} | ${esc(fuelType)} | ${esc(fuelPrice)}</span>
                         </span>
                         <div style="margin-top:6px;">
-                            <div style="display:flex; justify-content:space-between; font-size:13px; color:#475569; font-weight:500;"><span>发车: ${startFuel}</span></div>
+                            <div style="display:flex; justify-content:space-between; font-size:13px; color:#475569; font-weight:500;"><span>发车: ${esc(startFuel)}</span></div>
                             <div class="tm-fuel-track"><div class="tm-fuel-fill" style="width: ${startPct}%"></div></div>
-                            <div style="display:flex; justify-content:space-between; font-size:13px; color:#475569; font-weight:500; margin-top:10px;"><span>还车: ${endFuel}</span></div>
+                            <div style="display:flex; justify-content:space-between; font-size:13px; color:#475569; font-weight:500; margin-top:10px;"><span>还车: ${esc(endFuel)}</span></div>
                             <div class="tm-fuel-track"><div class="tm-fuel-fill end" style="width: ${endPct}%"></div></div>
                         </div>
                     </div>
@@ -329,6 +332,7 @@
 
         // ================= 【全域解构引擎：全面剔除内联事件】 =================
         executeBackgroundExtraction: async function(container, allTabBtns) {
+            const esc = U.escapeHTML.bind(U);
             ['tm-risk-summary', 'tm-finance-summary'].forEach(id => {
                 if(document.getElementById(id)) document.getElementById(id).innerHTML = '';
             });
@@ -368,15 +372,15 @@
                     hasGallery = true;
                     let sectionHtml = `
                         <div style="width: 100%; border-bottom: 1px solid #f1f5f9; padding-bottom: 16px;">
-                            <div style="font-size: 14px; font-weight: 700; color: #1e293b; margin-bottom: 10px; border-left: 3px solid #3b82f6; padding-left: 8px;">${rawTitle}</div>
+                            <div style="font-size: 14px; font-weight: 700; color: #1e293b; margin-bottom: 10px; border-left: 3px solid #3b82f6; padding-left: 8px;">${esc(rawTitle)}</div>
                             <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center;">`;
 
                     // 1. 生成照片卡片 (纯 HTML 数据挂载)
                     imgs.forEach(img => {
-                        const safeSrc = img.src.replace(/'/g, "\\'");
+                        const safeSrc = esc(img.src);
                         sectionHtml += `
                             <div data-action="tm-gallery-img" data-tabid="${btn.id}" data-src="${safeSrc}" class="tm-gallery-img-wrap" style="position:relative; cursor:pointer; border-radius:8px; overflow:hidden; border:1px solid #e2e8f0; box-shadow:0 2px 4px rgba(0,0,0,0.05); width:140px; height:90px;">
-                                <img src="${img.src}" style="width:100%; height:100%; object-fit:cover;"/>
+                                <img src="${safeSrc}" style="width:100%; height:100%; object-fit:cover;"/>
                                 <div style="position:absolute; bottom:0; left:0; width:100%; background:rgba(15, 23, 42, 0.7); color:#f8fafc; font-size:11px; text-align:center; padding:4px 0; backdrop-filter:blur(2px);">点击原图预览</div>
                             </div>`;
                     });
@@ -385,9 +389,9 @@
                     links.forEach(link => {
                         const linkText = link.innerText.trim() || '查看附件';
                         sectionHtml += `
-                            <div data-action="tm-gallery-link" data-tabid="${btn.id}" data-text="${linkText}" class="tm-gallery-link-btn" style="padding:8px 16px; color:#2563eb; border-radius:8px; font-size:13px; cursor:pointer; border:1px solid #bfdbfe; font-weight:600; display:flex; align-items:center; gap:6px;">
+                            <div data-action="tm-gallery-link" data-tabid="${btn.id}" data-text="${esc(linkText)}" class="tm-gallery-link-btn" style="padding:8px 16px; color:#2563eb; border-radius:8px; font-size:13px; cursor:pointer; border:1px solid #bfdbfe; font-weight:600; display:flex; align-items:center; gap:6px;">
                                 <svg viewBox="64 64 896 896" width="14" height="14" fill="currentColor"><path d="M854.6 288.6L639.4 73.4c-6-6-14.1-9.4-22.6-9.4H192c-17.7 0-32 14.3-32 32v832c0 17.7 14.3 32 32 32h640c17.7 0 32-14.3 32-32V311.3c0-8.5-3.4-16.7-9.4-22.7zM790.2 326H602V137.8L790.2 326zM232 896V136h306v222c0 17.7 14.3 32 32 32h222v506H232z"></path></svg> 
-                                ${linkText}
+                                ${esc(linkText)}
                             </div>`;
                     });
 
@@ -395,9 +399,9 @@
                     tags.forEach(tag => {
                         const tagText = tag.innerText.trim();
                         sectionHtml += `
-                            <div data-action="tm-gallery-tag" data-tabid="${btn.id}" data-text="${tagText}" class="tm-gallery-tag-btn" style="padding:8px 16px; border-radius:8px; font-size:13px; cursor:pointer; border:1px solid #cbd5e1; font-weight:600; display:flex; align-items:center; gap:6px;">
+                            <div data-action="tm-gallery-tag" data-tabid="${btn.id}" data-text="${esc(tagText)}" class="tm-gallery-tag-btn" style="padding:8px 16px; border-radius:8px; font-size:13px; cursor:pointer; border:1px solid #cbd5e1; font-weight:600; display:flex; align-items:center; gap:6px;">
                                 <svg viewBox="64 64 896 896" width="14" height="14" fill="currentColor"><path d="M505.7 661a8 8 0 0012.6 0l112-141.7c4.1-5.2.4-12.9-6.3-12.9h-74.1V168c0-4.4-3.6-8-8-8h-60c-4.4 0-8 3.6-8 8v338.3H400c-6.7 0-10.4 7.7-6.3 12.9l112 141.8zM878 626h-60c-4.4 0-8 3.6-8 8v154H214V634c0-4.4-3.6-8-8-8h-60c-4.4 0-8 3.6-8 8v198c0 17.7 14.3 32 32 32h684c17.7 0 32-14.3 32-32V634c0-4.4-3.6-8-8-8z"></path></svg>
-                                ${tagText}
+                                ${esc(tagText)}
                             </div>`;
                     });
 
@@ -445,11 +449,11 @@
                     });
 
                     if (!hasCoreData) {
-                        if (summaryEl) summaryEl.innerHTML += `<span class="tm-agg-badge safe">无${shortName}</span>`;
+                        if (summaryEl) summaryEl.innerHTML += `<span class="tm-agg-badge safe">无${esc(shortName)}</span>`;
                     } else {
                         const styleClass = category === 'risk' ? 'warn' : 'safe';
                         const prefix = category === 'risk' ? '有' : '含';
-                        if (summaryEl) summaryEl.innerHTML += `<span class="tm-agg-badge ${styleClass}">${prefix}${shortName}</span>`;
+                        if (summaryEl) summaryEl.innerHTML += `<span class="tm-agg-badge ${styleClass}">${prefix}${esc(shortName)}</span>`;
                         if (detailsEl) detailsEl.innerHTML += parsedHtml;
                     }
                 }
@@ -471,11 +475,12 @@
         },
 
         shatterTable: function(ths, table, title) {
+            const esc = U.escapeHTML.bind(U);
             const trs = Array.from(table.querySelectorAll('tbody tr:not(.ant-table-placeholder)'));
             if (trs.length === 0) return '';
 
             if (ths.includes('费用名称') || ths.includes('支付ID') || ths.includes('优惠名称')) {
-                let html = `<div class="tm-shatter-section" style="margin-top:16px;"><div class="tm-shatter-title">💵 ${title}</div><div class="tm-bill-list">`;
+                let html = `<div class="tm-shatter-section" style="margin-top:16px;"><div class="tm-shatter-title">💵 ${esc(title)}</div><div class="tm-bill-list">`;
                 
                 let nameIdx = ths.indexOf('费用名称');
                 if (nameIdx === -1) nameIdx = ths.indexOf('支付类型');
@@ -505,8 +510,8 @@
                     }
 
                     html += `<div class="tm-bill-row ${isTotal ? 'tm-bill-total' : ''}">
-                        <span class="tm-bill-name">${name}</span>
-                        <span class="tm-bill-price">${price !== '--' && !price.includes('元') ? '¥ ' + price : price}</span>
+                        <span class="tm-bill-name">${esc(name)}</span>
+                        <span class="tm-bill-price">${esc(price !== '--' && !price.includes('元') ? '¥ ' + price : price)}</span>
                     </div>`;
                 });
 
@@ -521,16 +526,16 @@
                 return html;
             } 
             else {
-                let html = `<div class="tm-shatter-section" style="margin-top:16px;"><div class="tm-shatter-title">📑 ${title}</div><div class="tm-shatter-list">`;
+                let html = `<div class="tm-shatter-section" style="margin-top:16px;"><div class="tm-shatter-title">📑 ${esc(title)}</div><div class="tm-shatter-list">`;
                 trs.forEach(tr => {
                     const tds = Array.from(tr.querySelectorAll('td'));
                     html += `<div class="tm-shatter-card">`;
                     tds.forEach((td, i) => {
                         if (!ths[i] || ths[i] === '操作' || ths[i] === '分摊明细') return; 
-                        let val = td.innerHTML.trim();
+                        let val = td.innerText.trim();
                         if (val.includes('ant-table-row-expand-icon')) val = td.innerText.trim();
-                        if (!val || val === '<span></span>') val = '--';
-                        html += `<div class="tm-shatter-row"><span class="tm-shatter-label">${ths[i]}</span><span class="tm-shatter-val">${val}</span></div>`;
+                        if (!val) val = '--';
+                        html += `<div class="tm-shatter-row"><span class="tm-shatter-label">${esc(ths[i])}</span><span class="tm-shatter-val">${esc(val)}</span></div>`;
                     });
                     html += `</div>`;
                 });
@@ -591,6 +596,7 @@
         },
 
         renderTimeline: function() {
+            const esc = U.escapeHTML.bind(U);
             const el = document.getElementById('tm-global-timeline');
             if (!this.globalTimelineEvents.length) {
                 el.innerHTML = '<div style="text-align:center; padding:20px; color:#94a3b8; font-size:12px;">无记录</div>';
@@ -604,14 +610,14 @@
                 const time = ev.timeStr.split(' ');
                 html += `
                     <div class="tm-timeline-item">
-                        <div class="tm-timeline-time">${time[0]}<br/>${time[1]}</div>
+                        <div class="tm-timeline-time">${esc(time[0])}<br/>${esc(time[1])}</div>
                         <div class="tm-timeline-dot"></div>
                         <div class="tm-timeline-content">
                             <div class="tm-timeline-header">
-                                <span style="font-weight:600; color:#2563eb;">${ev.badge}</span>
-                                <span style="color:#64748b;">${ev.operator}</span>
+                                <span style="font-weight:600; color:#2563eb;">${esc(ev.badge)}</span>
+                                <span style="color:#64748b;">${esc(ev.operator)}</span>
                             </div>
-                            <div class="tm-timeline-body"><div>${ev.content}</div></div>
+                            <div class="tm-timeline-body"><div>${esc(ev.content)}</div></div>
                         </div>
                     </div>
                 `;

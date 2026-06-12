@@ -1,3 +1,7 @@
+// Legacy bundled implementation kept for reference only.
+// manifest.json does not load this file; active modules live in utils.js, neworder.js,
+// carmove.js, radar.js, tesla.js, orderdetail.js, dashboard.js, and main.js.
+
 (function () {
     'use strict';
 

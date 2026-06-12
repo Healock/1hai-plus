@@ -11,11 +11,13 @@
         stats: { success: 0, rented: 0, failed: 0 },
         seenMessages: new Set(),
         currentApiCoords: [],
+        messageHandler: null,
 
         init: function() {
             this.injectWiretap();
 
-            window.addEventListener("message", (e) => {
+            if (this.messageHandler) window.removeEventListener("message", this.messageHandler);
+            this.messageHandler = (e) => {
                 if (e.data && e.data.type === "TM_API_DATA_CAPTURED") {
                     this.currentApiCoords = this.currentApiCoords.concat(e.data.coords);
                 }
@@ -25,13 +27,14 @@
                     const allRows = document.querySelectorAll('#tm-radar-tbody tr');
                     allRows.forEach(tr => tr.classList.remove('tm-row-active'));
                     
-                    const targetRow = document.querySelector(`#tm-radar-tbody tr[data-plate="${plate}"]`);
+                    const targetRow = Array.from(allRows).find(tr => tr.getAttribute('data-plate') === plate);
                     if (targetRow) {
                         targetRow.classList.add('tm-row-active');
                         targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }
                 }
-            });
+            };
+            window.addEventListener("message", this.messageHandler);
 
             if (!document.getElementById("tm-radar-start-btn")) {
                 const btn = document.createElement("button"); 
@@ -48,6 +51,11 @@
         },
 
         destroy: function() {
+            if (this.messageHandler) window.removeEventListener("message", this.messageHandler);
+            this.messageHandler = null;
+            this.isCrawling = false;
+            this.isAutoUpdating = false;
+            document.body.setAttribute('data-tm-crawling', 'false');
             const btn = document.getElementById("tm-radar-start-btn");
             if (btn) btn.remove();
             const prog = document.getElementById("tm-radar-mini-progress");
@@ -259,6 +267,7 @@
 
         // 【新增】：不重置页面的静默热重载 UI 方法
         refreshRadarUI: function() {
+            const esc = U.escapeHTML.bind(U);
             // 1. 更新顶部统计与徽章
             const titleEl = document.querySelector('.tm-radar-title');
             if (titleEl) {
@@ -284,12 +293,12 @@
                 this.fleetData.forEach(car => {
                     const isActiveClass = car.plate === activePlate ? 'tm-row-active' : '';
                     if (car.isRented || !car.lng) {
-                        tbodyHtml += `<tr class="is-rented ${isActiveClass}" data-plate="${car.plate}">
-                            <td>${car.plate}</td><td>${car.model}</td><td>${car.store}</td><td><span class="tm-badge tm-badge-green" style="background:#fef0f0; color:#ef4444;">租赁</span></td>
+                        tbodyHtml += `<tr class="is-rented ${isActiveClass}" data-plate="${esc(car.plate)}">
+                            <td>${esc(car.plate)}</td><td>${esc(car.model)}</td><td>${esc(car.store)}</td><td><span class="tm-badge tm-badge-green" style="background:#fef0f0; color:#ef4444;">租赁</span></td>
                         </tr>`;
                     } else {
-                        tbodyHtml += `<tr class="${isActiveClass}" data-lng="${car.lng}" data-lat="${car.lat}" data-plate="${car.plate}">
-                            <td><strong>${car.plate}</strong></td><td>${car.model}</td><td>${car.store}</td><td><span class="tm-badge tm-badge-blue">闲置</span></td>
+                        tbodyHtml += `<tr class="${isActiveClass}" data-lng="${esc(car.lng)}" data-lat="${esc(car.lat)}" data-plate="${esc(car.plate)}">
+                            <td><strong>${esc(car.plate)}</strong></td><td>${esc(car.model)}</td><td>${esc(car.store)}</td><td><span class="tm-badge tm-badge-blue">闲置</span></td>
                         </tr>`;
                     }
                 });
@@ -301,6 +310,7 @@
         },
 
         renderRadarMap: function() {
+            const esc = U.escapeHTML.bind(U);
             let container = document.getElementById("tm-radar-container");
             if (!container) {
                 container = document.createElement("div");
@@ -314,12 +324,12 @@
             let tbodyHtml = '';
             this.fleetData.forEach(car => {
                 if (car.isRented || !car.lng) {
-                    tbodyHtml += `<tr class="is-rented" data-plate="${car.plate}">
-                        <td>${car.plate}</td><td>${car.model}</td><td>${car.store}</td><td><span class="tm-badge tm-badge-green" style="background:#fef0f0; color:#ef4444;">租赁中</span></td>
+                    tbodyHtml += `<tr class="is-rented" data-plate="${esc(car.plate)}">
+                        <td>${esc(car.plate)}</td><td>${esc(car.model)}</td><td>${esc(car.store)}</td><td><span class="tm-badge tm-badge-green" style="background:#fef0f0; color:#ef4444;">租赁中</span></td>
                     </tr>`;
                 } else {
-                    tbodyHtml += `<tr data-lng="${car.lng}" data-lat="${car.lat}" data-plate="${car.plate}">
-                        <td><strong>${car.plate}</strong></td><td>${car.model}</td><td>${car.store}</td><td><span class="tm-badge tm-badge-blue">闲置中</span></td>
+                    tbodyHtml += `<tr data-lng="${esc(car.lng)}" data-lat="${esc(car.lat)}" data-plate="${esc(car.plate)}">
+                        <td><strong>${esc(car.plate)}</strong></td><td>${esc(car.model)}</td><td>${esc(car.store)}</td><td><span class="tm-badge tm-badge-blue">闲置中</span></td>
                     </tr>`;
                 }
             });
